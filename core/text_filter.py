@@ -66,7 +66,11 @@ _EMOJI = re.compile(
 _END_PUNCT = frozenset("，。！？、；：,.!?;:…～~♡♥」』”’")
 _CJK = r"　-〿一-鿿＀-￯"
 _SPACE_NEAR_CJK = re.compile(rf"(?<=[{_CJK}]) +| +(?=[{_CJK}])")
-_DUP_PUNCT = re.compile(r"([，,、；;：:])[，,、；;：:\s]*")
+# 只合并真正重复的停顿标点；英文逗号后面的空格要留着（"Doctor, welcome" 不能变成 "Doctor,welcome"）。
+# 中文标点两侧的空格已经由 _SPACE_NEAR_CJK 去掉
+_DUP_PUNCT = re.compile(r"([，,、；;：:])(?:\s*[，,、；;：:])+")
+# 删掉中间的表情、括号后留在英文标点前的空格："Hello (waves), friend" → "Hello, friend"
+_SPACE_BEFORE_PUNCT = re.compile(r" +(?=[,.!?;:…])")
 _PAUSE_BEFORE_END = re.compile(r"[，,、；;：:]+(?=[。！？!?…])")
 _LEADING_PUNCT = re.compile(r"^[，,、；;：:。.！!？?\s]+")
 _SPEAKABLE = re.compile(r"[0-9A-Za-z一-鿿぀-ヿ가-힯]")
@@ -92,6 +96,7 @@ def _tidy(text: str) -> str:
         joined += line
     joined = re.sub(r"[ \t　]+", " ", joined)
     joined = _SPACE_NEAR_CJK.sub("", joined)
+    joined = _SPACE_BEFORE_PUNCT.sub("", joined)
     joined = _DUP_PUNCT.sub(r"\1", joined)
     joined = _PAUSE_BEFORE_END.sub("", joined)
     joined = _LEADING_PUNCT.sub("", joined)

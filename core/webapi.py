@@ -12,7 +12,7 @@ from . import VERSION
 from .decide import decide, effective_probability, effective_send_mode, find_emotion
 from .engine import Engine, describe_error, emotion_label, filter_text, guess_emotion, needs_shortening
 from .settings import EMOTIONS, Profile, Settings
-from .speech import normalize_emotion
+from .speech import normalize_emotion, speech_length
 
 GET_ROUTES = ("state",)
 POST_ROUTES = ("settings", "profiles/save", "profiles/delete", "preview", "synthesize")
@@ -205,7 +205,7 @@ def preview(engine: Engine, body: dict) -> dict[str, Any]:
     return {
         "profile": profile.name,
         "filtered": filtered,
-        "chars": len(filtered),
+        "chars": speech_length(filtered),
         "max_chars": profile.max_chars,
         "speak_max_chars": profile.speak_max_chars,
         "will_shorten": will_shorten,

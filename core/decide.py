@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .settings import Profile
+from .speech import speech_length
 
 MODE_LABELS = {"both": "文字 + 语音", "voice_only": "仅语音", "text_only": "仅文字"}
 
@@ -142,7 +143,9 @@ def decide(
     if not text:
         trace.add("content", "stop", "过滤后为空")
         return done(False, "empty", "过滤后没有可朗读的内容", bool(force_hit))
-    trace.add("content", "pass", f"{len(text)} 字")
+    # 字数按念出来的长短估算：英文每个单词约算 2 字，不按字母数
+    length = speech_length(text)
+    trace.add("content", "pass", f"{length} 字")
 
     if force_hit:
         trace.add("force", "speak", f"含「{force_hit}」")
@@ -167,14 +170,14 @@ def decide(
         return done(False, "private_blocked", "档案不允许在私聊发声")
     trace.add("scope", "pass", "群聊" if is_group else "私聊")
 
-    if len(text) > profile.max_chars:
-        trace.add("length", "stop", f"{len(text)} / {profile.max_chars} 字")
+    if length > profile.max_chars:
+        trace.add("length", "stop", f"{length} / {profile.max_chars} 字")
         return done(
             False,
             "too_long",
-            f"过滤后 {len(text)} 字，超过被动触发上限 {profile.max_chars} 字",
+            f"过滤后 {length} 字，超过被动触发上限 {profile.max_chars} 字",
         )
-    trace.add("length", "pass", f"{len(text)} / {profile.max_chars} 字")
+    trace.add("length", "pass", f"{length} / {profile.max_chars} 字")
 
     if last_voice_at is not None and profile.cooldown > 0:
         remaining = profile.cooldown - (now - last_voice_at)

@@ -94,6 +94,20 @@ class ShortenTest(unittest.TestCase):
             clean_output("字" * 40, source, False, limit=20)  # 超过 20 × 1.5 + 6
         self.assertEqual(len(clean_output("a" * 80, source, True, limit=20)), 80)  # 外语放宽到 4 倍
 
+    def test_output_check_counts_english_words(self):
+        # 147 个字母、约 28 个单词：按字母数会被判超长，按念出来的长短（约 87 字）没超过 80 × 1.5 + 6
+        short = ("Doctor, welcome back! The last operation went fine and everyone is safe. "
+                 "I saved some tea for you, so please sit down and rest with me for a while.")
+        self.assertEqual(clean_output(short, "x" * 500, False, limit=80), short)
+        with self.assertRaises(ValueError):
+            clean_output(short * 2, "x" * 500, False, limit=80)
+
+    def test_shorten_prompt_explains_english_counting(self):
+        system, _ = build_prompt("Doctor, welcome back! " * 10, None, [], None, 80)
+        self.assertIn("不超过 80 字（英文等每个单词约算 2 字）", system)
+        system, _ = build_prompt("博士，欢迎回来！" * 10, None, [], None, 80)
+        self.assertNotIn("每个单词", system)  # 纯中文提示词不变
+
     def test_truncate_sentences(self):
         self.assertEqual(truncate_sentences("短句。", 10), "短句。")
         self.assertEqual(truncate_sentences("不限制" * 10, 0), "不限制" * 10)

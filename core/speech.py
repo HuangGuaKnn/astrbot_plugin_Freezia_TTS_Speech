@@ -127,8 +127,10 @@ def build_prompt(
         "1. 删除动作描写、旁白、括号注释、markdown、链接、表情和颜文字，只保留角色说出口的话。",
     ]
     if limit:
+        # 台词里有英文等拉丁字母时说明怎么数，免得模型按字母数缩得太狠；纯中文的提示词保持原样
+        counting = "（英文等每个单词约算 2 字）" if _LATIN_WORD.search(text) else ""
         rules.append(
-            f"2. 原台词太长，不适合整段念出来：改写成不超过 {limit} 字的简短口语，保留角色的语气、称呼和最重要的意思，"
+            f"2. 原台词太长，不适合整段念出来：改写成不超过 {limit} 字{counting}的简短口语，保留角色的语气、称呼和最重要的意思，"
             "省略细节、列举和解释，一两句话即可；不添加原文没有的内容，不解释。"
         )
     else:
@@ -206,10 +208,11 @@ def clean_output(output: str, source: str, translating: bool, limit: int = 0) ->
     if not text:
         raise ValueError("LLM 返回为空")
     if limit:
-        # 外语按字符数比汉字长，翻译时放宽
+        # 按念出来的长短算（英文每个单词约 2 字）；翻译时放宽，稍微超出的由调用方截到句末
+        length = speech_length(text)
         high = limit * 4 + 12 if translating else limit * 1.5 + 6
-        if len(text) > high:
-            raise ValueError(f"LLM 缩写后仍有 {len(text)} 字，目标 {limit} 字")
+        if length > high:
+            raise ValueError(f"LLM 缩写后仍有 {length} 字，目标 {limit} 字")
         return text
     # 比例加上一点绝对余量：很短的原文（如「早安」→ Good morning!）按比例算会误判
     low, high, slack = (0.2, 4.0, 12) if translating else (0.3, 1.5, 6)

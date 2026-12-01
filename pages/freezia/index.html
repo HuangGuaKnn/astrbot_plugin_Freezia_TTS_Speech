@@ -158,7 +158,7 @@
               <small class="help" id="prob-help">&nbsp;</small>
             </div>
             <div class="fields two">
-              <label class="field"><span class="label">被动字数上限</span><span class="input-unit"><input type="number" name="max_chars" min="1" max="2000"><em>字</em></span><small class="help">过滤后超过就不参与概率触发；强制出声不受限制</small></label>
+              <label class="field"><span class="label">被动字数上限</span><span class="input-unit"><input type="number" name="max_chars" min="1" max="2000"><em>字</em></span><small class="help">过滤后超过就不参与概率触发（英文每个单词约算 2 字）；强制出声不受限制</small></label>
               <label class="field"><span class="label">冷却时间</span><span class="input-unit"><input type="number" name="cooldown" min="0" max="86400"><em>秒</em></span><small class="help">同一会话两次发声的最小间隔，0 为不限制</small></label>
             </div>
             <div class="field"><span class="label">允许被动触发的聊天</span>
@@ -182,7 +182,7 @@
             </div>
             <label class="toggle-row"><span><strong>群聊里「仅语音」改为文字 + 语音</strong><small>只发语音容易让群友以为没有回应</small></span><span class="switch"><input type="checkbox" name="group_force_both" role="switch"><span class="track"></span></span></label>
             <div class="fields two">
-              <label class="field"><span class="label">朗读字数上限</span><span class="input-unit"><input type="number" name="speak_max_chars" min="0" max="2000"><em>字</em></span><small class="help">超过时由 LLM 另写一段这么长的短版来念（外语按译文长度算），文字照发全文；失败时念前几句。0 为不限制</small></label>
+              <label class="field"><span class="label">朗读字数上限</span><span class="input-unit"><input type="number" name="speak_max_chars" min="0" max="2000"><em>字</em></span><small class="help">超过时由 LLM 另写一段这么长的短版来念（英文每个单词约算 2 字，外语按译文长度算），文字照发全文；失败时念前几句。0 为不限制</small></label>
             </div>
             <div class="field"><span class="label">文本过滤</span>
               <div class="seg" role="radiogroup" aria-label="文本过滤">

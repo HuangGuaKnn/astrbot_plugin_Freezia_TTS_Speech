@@ -260,6 +260,21 @@ class FeatureTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(spoken.text, "博士，今天的作战非常顺利")
         self.assertIn("LLM 缩写失败（没有可用的对话模型），改念前 12 字", spoken.note)
 
+    async def test_english_reply_counts_words_not_letters(self):
+        profile = self.engine.settings.profiles["default"]  # 朗读上限默认 80 字
+        medium = "Doctor, welcome back! I was just reading the reports from the last operation, and everything went fine."
+        self.assertGreater(len(medium), 80)  # 103 个字母，约 19 个单词
+        spoken = await self.engine.prepare(profile, medium, "")
+        self.assertEqual((spoken.text, spoken.shortened), (medium, False))  # 不超上限，整段念
+        self.assertEqual(self.host.chats, [])
+        # 超过上限时用模型写的英文短版：147 个字母，按单词算没有超出太多，截到句末
+        self.host.chat_reply = ("Doctor, welcome back! The last operation went fine and everyone is safe. "
+                                "I saved some tea for you, so please sit down and rest with me for a while.")
+        spoken = await self.engine.prepare(profile, medium * 3, "")
+        self.assertEqual(spoken.text, "Doctor, welcome back! The last operation went fine and everyone is safe.")
+        self.assertIn("由 LLM 缩写为", spoken.note)
+        self.assertIn("英文等每个单词约算 2 字", self.host.chats[-1]["system"])
+
     async def test_shorten_with_translation(self):
         self.configure(profile={"speak_max_chars": 20})
         self.host.chat_reply = "ドクター、作戦は大成功です。"
@@ -540,6 +555,23 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual((profile.tool_enabled, profile.voice_to_voice, profile.emotion_boost), (True, True, 1.5))
         self.assertEqual(profile.emotion_voices, [])
         self.assertEqual((settings.voice_languages, settings.translate_fail), ([], "skip"))
+
+    def test_old_force_phrase_default_is_migrated(self):
+        old = ["说给我听", "念给我听", "用语音说", "出声"]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "settings.json"
+            path.write_text(json.dumps({"profiles": {
+                "default": {"force_phrases": old},
+                "自定义": {"force_phrases": ["出声", "开口"]},
+            }}, ensure_ascii=False), encoding="utf-8")
+            store = SettingsStore(path)
+            self.assertEqual(store.settings.profiles["default"].force_phrases, ["说给我听", "念给我听", "用语音说"])
+            self.assertEqual(store.settings.profiles["自定义"].force_phrases, ["出声", "开口"])  # 改过的不动
+            # 新版本保存后，用户自己加回「出声」不会再被去掉
+            store.settings.profiles["default"].force_phrases = list(old)
+            store.save()
+            self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["settings_version"], 2)
+            self.assertEqual(SettingsStore(path).settings.profiles["default"].force_phrases, old)
 
     def test_roundtrip(self):
         with tempfile.TemporaryDirectory() as tmp:

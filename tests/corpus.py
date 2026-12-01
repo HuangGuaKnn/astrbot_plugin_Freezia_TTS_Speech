@@ -72,6 +72,13 @@ FILTER_CASES = [
     # —— 空白与停顿 ——
     ("空行变停顿", "第一句\n\n第二句。", "第一句，第二句。"),
     ("句末换行不加逗号", "好的。\n明天见！", "好的。明天见！"),
+    ("英文标点后的空格保留", "Doctor, welcome back! Rest well; see you: tomorrow.",
+     "Doctor, welcome back! Rest well; see you: tomorrow."),
+    ("删掉括号后英文标点前不留空格", "Hello (waves), friend!", "Hello, friend!"),
+    ("英文里重复的逗号合并", "Well, , okay", "Well, okay"),
+    ("中英混排逗号", "好的, OK", "好的, OK"),
+    ("中文逗号后的空格去掉", "你好， 世界", "你好，世界"),
+    ("中文重复逗号合并", "好，，呀", "好，呀"),
     ("只有波浪号", "～", ""),
     ("只有星号", "*", ""),
     ("空字符串", "", ""),

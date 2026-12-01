@@ -25,6 +25,20 @@ class DecideTest(unittest.TestCase):
         self.assertTrue(result.forced)
         self.assertEqual(result.code, "force_phrase")
 
+    def test_default_force_phrases_skip_everyday_words(self):
+        # 默认不再有「出声」：「笑出声」「一直不出声」是日常说法，不该强制念出来
+        for user_text in ("哈哈哈我笑出声了", "猫咪一直不出声", "你倒是出声啊"):
+            result = run(Profile(allow_group=False), is_group=True, user_text=user_text)
+            self.assertEqual(result.code, "group_blocked", user_text)
+
+    def test_passive_length_counts_english_words(self):
+        # 英文按单词算（每个约 2 字），不按字母数：12 个单词 ≈ 35 字，没超过 40 字上限
+        profile = Profile(probability=1.0, max_chars=40)
+        text = "Welcome back, Doctor! I kept your tea warm, so please sit down."
+        self.assertGreater(len(text), 40)
+        self.assertTrue(run(profile, text=text).speak)
+        self.assertEqual(run(profile, text=text + " " + text).code, "too_long")
+
     def test_force_phrase_with_spaces(self):
         self.assertTrue(run(user_text="说 给 我 听").forced)
 
@@ -34,15 +48,15 @@ class DecideTest(unittest.TestCase):
         self.assertEqual(result.code, "empty")
 
     def test_switches_beat_force(self):
-        self.assertEqual(run(plugin_enabled=False, user_text="出声").code, "plugin_off")
-        self.assertEqual(run(Profile(enabled=False), user_text="出声").code, "profile_off")
-        self.assertEqual(run(session_muted=True, user_text="出声").code, "session_muted")
-        self.assertEqual(run(Profile(send_mode="text_only"), user_text="出声").code, "text_only")
+        self.assertEqual(run(plugin_enabled=False, user_text="说给我听").code, "plugin_off")
+        self.assertEqual(run(Profile(enabled=False), user_text="说给我听").code, "profile_off")
+        self.assertEqual(run(session_muted=True, user_text="说给我听").code, "session_muted")
+        self.assertEqual(run(Profile(send_mode="text_only"), user_text="说给我听").code, "text_only")
 
     def test_group_and_private_scope(self):
         self.assertEqual(run(Profile(allow_group=False), is_group=True).code, "group_blocked")
         self.assertEqual(run(Profile(allow_private=False), is_group=False).code, "private_blocked")
-        self.assertTrue(run(Profile(allow_group=False), is_group=True, user_text="出声").speak)
+        self.assertTrue(run(Profile(allow_group=False), is_group=True, user_text="说给我听").speak)
 
     def test_passive_length_limit(self):
         profile = Profile(probability=1.0, max_chars=5)

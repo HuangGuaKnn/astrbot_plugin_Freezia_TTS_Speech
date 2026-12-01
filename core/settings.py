@@ -15,8 +15,12 @@ SEND_MODES = ("both", "voice_only", "text_only")
 FILTER_MODES = ("regex", "llm", "off")
 TRANSLATE_FAIL = ("skip", "original")
 DEFAULT_PROFILE = "default"
+# 配置格式版本：settings.json 里没有这个字段的是 0.1.1 及以前的配置
+SETTINGS_VERSION = 2
 
-DEFAULT_FORCE_PHRASES = ["说给我听", "念给我听", "用语音说", "出声"]
+DEFAULT_FORCE_PHRASES = ["说给我听", "念给我听", "用语音说"]
+# 0.1.1 及以前的默认值多一个「出声」，会被「笑出声」「一直不出声」误触；读取旧配置时换成新默认值
+_OLD_FORCE_PHRASES = ["说给我听", "念给我听", "用语音说", "出声"]
 DEFAULT_MUTE_PHRASES = ["别出声", "不要出声", "打字就好", "别用语音"]
 DEFAULT_EMOTION_MARKERS = ["！", "!", "♡", "❤", "哈哈"]
 # 情绪音色可选的情绪（固定一组，方便写进工具说明和提示词）；neutral 表示用默认声音
@@ -318,6 +322,7 @@ class Settings:
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
         data["profiles"] = {name: profile.to_dict() for name, profile in self.profiles.items()}
+        data["settings_version"] = SETTINGS_VERSION
         return data
 
     def resolve_profile(self, umo: str) -> Profile:
@@ -330,6 +335,22 @@ class Settings:
 
     def language(self, code: str) -> dict[str, str] | None:
         return next((lang for lang in self.voice_languages if lang["code"] == code), None)
+
+
+def migrate(data: Any) -> Any:
+    """升级旧版本的 settings.json。
+
+    只处理从文件读出来的旧配置：之后保存的配置都带新版本号，用户自己加回去的值不会再被改掉。
+    """
+    if not isinstance(data, dict) or _int(data.get("settings_version"), 1, 1, 1000) >= SETTINGS_VERSION:
+        return data
+    profiles = data.get("profiles")
+    if isinstance(profiles, dict):
+        for profile in profiles.values():
+            # 只换没改过的旧默认值；用户自己调整过的短语表原样保留
+            if isinstance(profile, dict) and _phrases(profile.get("force_phrases"), []) == _OLD_FORCE_PHRASES:
+                profile["force_phrases"] = list(DEFAULT_FORCE_PHRASES)
+    return data
 
 
 class SettingsStore:
@@ -351,7 +372,7 @@ class SettingsStore:
             except OSError:
                 pass
             return Settings()
-        return Settings.from_dict(data)
+        return Settings.from_dict(migrate(data))
 
     def save(self, settings: Settings | None = None) -> Settings:
         if settings is not None:

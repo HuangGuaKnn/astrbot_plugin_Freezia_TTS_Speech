@@ -91,8 +91,8 @@ def filter_text(profile: Profile, text: str) -> str:
 
 
 def needs_shortening(profile: Profile, text: str) -> bool:
-    """过滤后超过朗读字数上限：要另写一段短版来念。"""
-    return bool(profile.speak_max_chars) and len(text) > profile.speak_max_chars
+    """过滤后超过朗读字数上限：要另写一段短版来念。字数按念出来的长短估算（英文每个单词约算 2 字）。"""
+    return bool(profile.speak_max_chars) and speech_length(text) > profile.speak_max_chars
 
 
 def guess_emotion(profile: Profile, raw_text: str) -> tuple[str, str, str]:
@@ -299,7 +299,7 @@ class Engine:
                 "profile": profile.name,
                 "group": is_group,
                 "text": _short(text),
-                "chars": len(text),
+                "chars": speech_length(text),
                 "code": decision.code,
                 "stage": next(
                     (item["key"] for item in decision.trace if item["state"] in ("stop", "speak")),
@@ -380,7 +380,7 @@ class Engine:
                     spoken = truncate_sentences(spoken, cap)  # 模型没守住上限时截到句末
                 if limit:
                     shortened = True
-                    notes.append(f"回复 {len(text)} 字，由 LLM 缩写为 {speech_length(spoken)} 字")
+                    notes.append(f"回复 {speech_length(text)} 字，由 LLM 缩写为 {speech_length(spoken)} 字")
                 elif cut:
                     shortened = True
                     notes.append(f"译文约 {before} 字，超过朗读上限 {cap} 字，只念前 {speech_length(spoken)} 字")
@@ -401,9 +401,9 @@ class Engine:
                     shortened = True
                 if translating:
                     language, lang = "", None
-                    notes.append(f"翻译失败（{reason}），改念原文" + (f"前 {len(spoken)} 字" if limit else ""))
+                    notes.append(f"翻译失败（{reason}），改念原文" + (f"前 {speech_length(spoken)} 字" if limit else ""))
                 elif limit:
-                    notes.append(f"LLM 缩写失败（{reason}），改念前 {len(spoken)} 字")
+                    notes.append(f"LLM 缩写失败（{reason}），改念前 {speech_length(spoken)} 字")
                 else:
                     notes.append(f"LLM 清洗失败（{reason}），使用正则结果")
             llm_ms = _ms(started)
